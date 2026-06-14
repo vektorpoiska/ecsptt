@@ -1,6 +1,10 @@
 
-mod graphics;
+// modules
+mod camera;
 mod core_systems;
+mod default_font;
+mod window_config;
+
 
 // builtin
 use std::time::Duration;
@@ -14,13 +18,10 @@ use core_systems::{
     setup_entities,
     handle_input,
 };
-use graphics::{
-    gen_window_init_configs,
-    inspect_window,
-    handle_window_close_input,
-    setup_window_refresh_rate,
-    setup_camera,
-};
+use window_config::WindowConfigLocalPlugin;
+use camera::CameraLocalPlugin;
+use default_font::DefaultFontLocalPlugin;
+
 
 
 const DIAGNOSTICS_LOGGING_INTERVAL_SECS: u64 = 2;
@@ -30,28 +31,36 @@ fn main() {
     setup_logging_system();
     let mut app = App::new();
 
-    /* ------------------------------- plugins ------------------------------ */
+    
+    // ---------------------------------------------------------------------
+    // Plugins
 
     app.add_plugins(DefaultPlugins.build()
         .disable::<bevy::log::LogPlugin>()
         .set::<AssetPlugin>(AssetPlugin { watch_for_changes_override: Some(false), ..default() })
-        .set::<WindowPlugin>(WindowPlugin { primary_window: Some(gen_window_init_configs()), close_when_requested: true, ..default() })
+        .set::<WindowPlugin>(WindowConfigLocalPlugin::gen_window_plugin_config())
         .add(LogDiagnosticsPlugin{ wait_duration: Duration::from_secs(DIAGNOSTICS_LOGGING_INTERVAL_SECS), ..default() })
         .add(FrameTimeDiagnosticsPlugin::default())
     );
 
-    /* -------------------------- resources/assets -------------------------- */
-
-    app.init_asset::<Font>();
-
-    /* ------------------------------- systems ------------------------------ */
-
-    app.add_systems(PreStartup, setup_default_font);
-    app.add_systems(Startup, (inspect_window, setup_window_refresh_rate, setup_camera, setup_entities));
-    app.add_systems(Update, handle_input);
-    app.add_systems(Last, handle_window_close_input);
     
-    /* ------------------------------- startup ------------------------------ */
+    // ---------------------------------------------------------------------
+    // Local Plugins
+
+    app.add_plugins(WindowConfigLocalPlugin);
+    app.add_plugins(DefaultFontLocalPlugin);
+    app.add_plugins(CameraLocalPlugin);
+
+    
+    // ---------------------------------------------------------------------
+    // Systems
+
+    app.add_systems(Startup, setup_entities);
+    app.add_systems(Update, handle_input);
+    
+
+    // ---------------------------------------------------------------------
+    // Startup
 
     app.run();
 }
@@ -91,24 +100,4 @@ fn setup_logging_system() {
         .init();
 
     info!("Logging system initialized!");
-}
-
-
-
-// =============================================================================
-// Font/Text management
-// ============================================================================= 
-
-const DEFAULT_FONT_PATH: &'static str = "fonts/FiraSans-Regular.ttf";
-
-#[derive(Resource)]
-pub struct DefaultFont {
-    font_handle: Handle<Font>,
-}
-
-fn setup_default_font(mut cmd: Commands, asset_server: Res<AssetServer>) {
-
-    let font_handle: Handle<Font> = asset_server.load(DEFAULT_FONT_PATH);
-    assert!(font_handle.is_strong());
-    cmd.insert_resource(DefaultFont{font_handle});
 }

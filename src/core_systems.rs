@@ -4,6 +4,9 @@ use bevy::prelude::*;
 use bevy::color::Color;
 use bevy::color::palettes::basic::{RED, GREEN, BLUE};
 
+// local
+use crate::default_font::DefaultFont;
+
 
 
 // =============================================================================
@@ -63,7 +66,7 @@ pub fn setup_entities(
     mut commands: Commands,
     mut meshes: ResMut<Assets<Mesh>>,
     mut materials: ResMut<Assets<ColorMaterial>>,
-    default_font: Res<crate::DefaultFont>,
+    default_font: Res<DefaultFont>,
 ) {
 
     const ENTITY_SCALE: f32 = 100.0;
