@@ -11,56 +11,56 @@ use crate::default_font::DefaultFont;
 
 
 // =============================================================================
-// Entity Marker
+// Square Marker
 // ============================================================================= 
 
 #[derive(Component, Clone, Copy)]
-#[relationship_target(relationship = EntityText<T>, linked_spawn)]
+#[relationship_target(relationship = SquareText<T>, linked_spawn)]
 #[require(AppComponent)]
 #[require(Name)]
 #[require(Transform)]
 #[require(Mesh2d)]
 #[require(MeshMaterial2d<ColorMaterial>)]
-pub struct EntityMarker<T: 'static + ?Sized + Send + Sync + Default> {
+pub struct SquareMarker<T: 'static + ?Sized + Send + Sync + Default> {
     #[relationship]
-    entity_text: Entity,
+    square_text: Entity,
     _p: std::marker::PhantomData<T>
 }
 
-impl<T: 'static + ?Sized + Send + Sync + Default> Default for EntityMarker<T> {
+impl<T: 'static + ?Sized + Send + Sync + Default> Default for SquareMarker<T> {
     fn default() -> Self {
-        Self { entity_text: Entity::PLACEHOLDER, _p: Default::default() }
+        Self { square_text: Entity::PLACEHOLDER, _p: Default::default() }
     }
 }
 
 
 #[derive(Default)]
-pub struct RedEntityMarker;
+pub struct RedSquareMarker;
 
 #[derive(Default)]
-pub struct GreenEntityMarker;
+pub struct GreenSquareMarker;
 
 #[derive(Default)]
-pub struct BlueEntityMarker;
+pub struct BlueSquareMarker;
 
 #[derive(Debug)]
-enum EntityMarkerId {
+enum SquareMarkerColor {
     Red, Green, Blue,
 }
 
 // =============================================================================
-// Entity Text Child
+// Square Text Marker
 // ============================================================================= 
 
 #[derive(Component)]
-#[relationship(relationship_target = EntityMarker<T>)]
+#[relationship(relationship_target = SquareMarker<T>)]
 #[require(AppComponent)]
 #[require(Name)]
 #[require(Transform)]
 #[require(Text2d)]
 #[require(TextColor)]
 #[require(TextFont)]
-pub struct EntityText<T: 'static + ?Sized + Send + Sync + Default> {
+pub struct SquareText<T: 'static + ?Sized + Send + Sync + Default> {
     #[relationship]
     parent: Entity,
     _p: std::marker::PhantomData<T>,
@@ -75,49 +75,49 @@ pub fn setup_entities(
     default_font: Res<DefaultFont>,
 ) {
 
-    const ENTITY_SCALE: f32 = 100.0;
-    const HALF_ENTITY_SCALE: f32 = ENTITY_SCALE / 2.0;
+    const SQUARE_SCALE: f32 = 100.0;
+    const HALF_SQUARE_SCALE: f32 = SQUARE_SCALE / 2.0;
     const DISTANCE: f32 = 25.0;
         
-    let mut spawn_entity = |color: EntityMarkerId, pos: Vec3| {
+    let mut spawn_square = |color: SquareMarkerColor, pos: Vec3| {
 
         // ---------------------------------------------------------------------
-        // Build Entity
+        // Build square entity
         
-        let mut entity = commands.spawn_empty();
+        let mut square_entity = commands.spawn_empty();
 
-        entity.insert((
+        square_entity.insert((
             AppComponent,
-            Name::new(format!("Entity({:?})", color))
+            Name::new(format!("Square({:?})", color))
         ));
         
-        entity.insert((
+        square_entity.insert((
             Mesh2d(meshes.add(Rectangle::default())),
             MeshMaterial2d(materials.add(Color::from(match color {
-                EntityMarkerId::Red => RED,
-                EntityMarkerId::Blue => BLUE,
-                EntityMarkerId::Green => GREEN,
+                SquareMarkerColor::Red => RED,
+                SquareMarkerColor::Blue => BLUE,
+                SquareMarkerColor::Green => GREEN,
             }))),
             Transform::from_translation(pos)
-                .with_scale(Vec3::splat(ENTITY_SCALE).with_z(1.0)),
+                .with_scale(Vec3::splat(SQUARE_SCALE).with_z(1.0)),
         ));
 
         match color {
-            EntityMarkerId::Red => entity.insert(EntityMarker::<RedEntityMarker>::default()),
-            EntityMarkerId::Green => entity.insert(EntityMarker::<GreenEntityMarker>::default()),
-            EntityMarkerId::Blue => entity.insert(EntityMarker::<BlueEntityMarker>::default()),
+            SquareMarkerColor::Red => square_entity.insert(SquareMarker::<RedSquareMarker>::default()),
+            SquareMarkerColor::Green => square_entity.insert(SquareMarker::<GreenSquareMarker>::default()),
+            SquareMarkerColor::Blue => square_entity.insert(SquareMarker::<BlueSquareMarker>::default()),
         };
 
 
         // ---------------------------------------------------------------------
-        // Build entity text 
+        // Build square text entity
         
-        // INFO: No need to insert the entity marker("EntityText"), it will be inserted by the ChildOf
-        let entity_text = (
+        // INFO: No need to insert the square text marker("SquareText"), it will be inserted by the 'AppChildOf' component
+        let square_text_entity = (
             AppComponent,
-            Name::new(format!("EntityText({:?})", color)),
-            AppChildOf::new(entity.id()),
-            Transform::from_translation(Vec3::ZERO.with_z(1.0)).with_scale(Vec3::splat(1.0 / ENTITY_SCALE).xy().extend(1.0)),
+            Name::new(format!("SquareText({:?})", color)),
+            AppChildOf::new(square_entity.id()),
+            Transform::from_translation(Vec3::ZERO.with_z(1.0)).with_scale(Vec3::splat(1.0 / SQUARE_SCALE).xy().extend(1.0)),
             Text2d::new(format!("{}", pos.z)),
             TextColor::WHITE,
             TextFont::default()
@@ -125,12 +125,12 @@ pub fn setup_entities(
                 .with_font(default_font.font_handle.clone())
         );
         
-        commands.spawn(entity_text);
+        commands.spawn(square_text_entity);
     };
 
-    spawn_entity(EntityMarkerId::Red, Vec3::new(0.0, 0.0, -2.0));
-    spawn_entity(EntityMarkerId::Green, Vec3::new(-(HALF_ENTITY_SCALE + DISTANCE), -(HALF_ENTITY_SCALE + DISTANCE), -4.0));
-    spawn_entity(EntityMarkerId::Blue, Vec3::new(HALF_ENTITY_SCALE + DISTANCE, HALF_ENTITY_SCALE + DISTANCE, 0.0));
+    spawn_square(SquareMarkerColor::Red, Vec3::new(0.0, 0.0, -2.0));
+    spawn_square(SquareMarkerColor::Green, Vec3::new(-(HALF_SQUARE_SCALE + DISTANCE), -(HALF_SQUARE_SCALE + DISTANCE), -4.0));
+    spawn_square(SquareMarkerColor::Blue, Vec3::new(HALF_SQUARE_SCALE + DISTANCE, HALF_SQUARE_SCALE + DISTANCE, 0.0));
 }
 
 
@@ -142,7 +142,7 @@ pub fn setup_entities(
 
 pub fn handle_input(
     keyboard_input: Res<ButtonInput<KeyCode>>,
-    mut transform: Single<&mut Transform, With<EntityMarker<RedEntityMarker>>>,
+    mut transform: Single<&mut Transform, With<SquareMarker<RedSquareMarker>>>,
 ) {
     
     let keyboard_input = keyboard_input.into_inner();
@@ -156,5 +156,5 @@ pub fn handle_input(
         _ => (),
     };
 
-    debug!("current red entity z: {}", transform.translation.z);
+    debug!("current red square z: {}", transform.translation.z);
 }

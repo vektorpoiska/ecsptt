@@ -1,6 +1,6 @@
 
 // modules
-mod core_systems;
+#[path = "scenes/main_scene.rs"]               mod main_scene;
 #[path = "scenes-utils/camera.rs"]             mod camera;
 #[path = "scenes-utils/default_font.rs"]       mod default_font;
 #[path = "scenes-utils/window_config.rs"]      mod window_config;
@@ -15,14 +15,13 @@ use bevy::prelude::*;
 use bevy::diagnostic::{LogDiagnosticsPlugin, FrameTimeDiagnosticsPlugin};
 
 // local
-use core_systems::{setup_entities, handle_input};
+use main_scene::{setup_entities, handle_input};
 use window_config::WindowConfigLocalPlugin;
 use camera::CameraLocalPlugin;
 use default_font::DefaultFontLocalPlugin;
 use top_level_entities::TopLevelEntitiesLocalPlugin;
 
 
-// TODO: mover core_systems para o diretório 'scenes'
 // TODO: implementar sistema para gerar um arquivo com a árvore atual de entidades do app, através de um atalho do teclado
 
 // TODO: implementar sistema de gerenciamento de cenas mudanças de estado
