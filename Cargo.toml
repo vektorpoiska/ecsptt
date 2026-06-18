@@ -24,7 +24,7 @@ bevy_features = [
     "bevy/wayland",
     "bevy/sysinfo_plugin",
 ]
-bevy_debug_features = ["bevy/debug", "bevy/bevy_dev_tools", "bevy/dynamic_linking"]
+bevy_debug_features = ["bevy/debug", "bevy/bevy_dev_tools", "bevy/dynamic_linking", "bevy/track_location"]
 
 [profile.dev.package.ecsptt]
 codegen-backend = "cranelift"

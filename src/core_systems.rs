@@ -5,6 +5,7 @@ use bevy::color::Color;
 use bevy::color::palettes::basic::{RED, GREEN, BLUE};
 
 // local
+use crate::{AppComponent, AppChildOf};
 use crate::default_font::DefaultFont;
 
 
@@ -15,6 +16,8 @@ use crate::default_font::DefaultFont;
 
 #[derive(Component, Clone, Copy)]
 #[relationship_target(relationship = EntityText<T>, linked_spawn)]
+#[require(AppComponent)]
+#[require(Name)]
 #[require(Transform)]
 #[require(Mesh2d)]
 #[require(MeshMaterial2d<ColorMaterial>)]
@@ -40,6 +43,7 @@ pub struct GreenEntityMarker;
 #[derive(Default)]
 pub struct BlueEntityMarker;
 
+#[derive(Debug)]
 enum EntityMarkerId {
     Red, Green, Blue,
 }
@@ -50,6 +54,8 @@ enum EntityMarkerId {
 
 #[derive(Component)]
 #[relationship(relationship_target = EntityMarker<T>)]
+#[require(AppComponent)]
+#[require(Name)]
 #[require(Transform)]
 #[require(Text2d)]
 #[require(TextColor)]
@@ -75,8 +81,17 @@ pub fn setup_entities(
         
     let mut spawn_entity = |color: EntityMarkerId, pos: Vec3| {
 
-        // spawn and build body
-        let mut entity = commands.spawn((
+        // ---------------------------------------------------------------------
+        // Build Entity
+        
+        let mut entity = commands.spawn_empty();
+
+        entity.insert((
+            AppComponent,
+            Name::new(format!("Entity({:?})", color))
+        ));
+        
+        entity.insert((
             Mesh2d(meshes.add(Rectangle::default())),
             MeshMaterial2d(materials.add(Color::from(match color {
                 EntityMarkerId::Red => RED,
@@ -87,17 +102,21 @@ pub fn setup_entities(
                 .with_scale(Vec3::splat(ENTITY_SCALE).with_z(1.0)),
         ));
 
-        // insert marker
         match color {
             EntityMarkerId::Red => entity.insert(EntityMarker::<RedEntityMarker>::default()),
             EntityMarkerId::Green => entity.insert(EntityMarker::<GreenEntityMarker>::default()),
             EntityMarkerId::Blue => entity.insert(EntityMarker::<BlueEntityMarker>::default()),
         };
 
-        // build of entity text child
+
+        // ---------------------------------------------------------------------
+        // Build entity text 
+        
         // INFO: No need to insert the entity marker("EntityText"), it will be inserted by the ChildOf
         let entity_text = (
-            ChildOf(entity.id()),
+            AppComponent,
+            Name::new(format!("EntityText({:?})", color)),
+            AppChildOf::new(entity.id()),
             Transform::from_translation(Vec3::ZERO.with_z(1.0)).with_scale(Vec3::splat(1.0 / ENTITY_SCALE).xy().extend(1.0)),
             Text2d::new(format!("{}", pos.z)),
             TextColor::WHITE,
@@ -105,7 +124,7 @@ pub fn setup_entities(
                 .with_font_size(60.0)
                 .with_font(default_font.font_handle.clone())
         );
-
+        
         commands.spawn(entity_text);
     };
 
@@ -131,7 +150,7 @@ pub fn handle_input(
         return;
     }
     
-    match keyboard_input.get_just_pressed().next().inspect(|v| debug!("Received input {:?}", **v)).unwrap() {
+    match keyboard_input.get_just_pressed().next().unwrap() {
         KeyCode::ArrowUp => transform.translation.z += 1.0,
         KeyCode::ArrowDown => transform.translation.z += -1.0,
         _ => (),
