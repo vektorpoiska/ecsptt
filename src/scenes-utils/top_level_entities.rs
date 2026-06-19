@@ -56,13 +56,13 @@ impl Plugin for TopLevelEntitiesLocalPlugin {
         // ---------------------------------------------------------------------
         // App state dumping system
 
-        use app_state_dump::{AppStateDumpSystemId, app_state_dump_input_wrapper, app_state_dump};
+        use app_state_dump::{AppStateDumpSystem, app_state_dump_input_wrapper, app_state_dump};
 
         // add the input handler and wrapper system to the app
         app.add_systems(First, app_state_dump_input_wrapper);
 
         // register the internal app state dump system
-        let app_state_dump_system_id = AppStateDumpSystemId(app.register_system(app_state_dump));
+        let app_state_dump_system_id = AppStateDumpSystem::new(app.register_system(app_state_dump));
         app.insert_resource(app_state_dump_system_id);
     }
 }
@@ -203,9 +203,10 @@ mod app_state_dump {
     pub(super) fn app_state_dump(world: &mut World) {
 
         trace!("App state dump system called");
+        let detailed_mode = world.resource_mut::<AppStateDumpSystem>().requested_detailed.take().expect("app_state_dump system called without the request_detailed field being set");
 
         let (output_writer, output_path) = create_output_file();
-        debug!("App state dump will be written to the file '{}'", output_path.display());
+        debug!("App state dump detailed mode is {}, the output will be written to the file '{}'", detailed_mode, output_path.display());
 
         let top_level_entities_resource = world.resource::<TopLevelEntities>();
         let top_level_entities: Vec<Entity> = top_level_entities_resource.states.iter().map(|e| e.clone()).collect();
@@ -213,7 +214,7 @@ mod app_state_dump {
         let mut top_level_entities_data: Vec<AppEntityData> = Vec::with_capacity(top_level_entities.len());
         for entity in top_level_entities.iter() {
 
-            let data = get_app_entity_data(*entity, world);
+            let data = get_app_entity_data(*entity, detailed_mode, world);
             top_level_entities_data.push(data);
         }
 
@@ -221,7 +222,7 @@ mod app_state_dump {
             .expect("Failed to write the app state to the output file");
     }
 
-    fn get_app_entity_data(entity: Entity, world: &mut World) -> AppEntityData {
+    fn get_app_entity_data(entity: Entity, detailed_mode: bool, world: &mut World) -> AppEntityData {
 
         let entity_ref = world.get_entity(entity)
             .expect("Failed to get entity with the given id");
@@ -236,10 +237,15 @@ mod app_state_dump {
 
         let mut children: Vec<AppEntityData> = Vec::new();
         if let Some(entity_children) = world.get::<Children>(entity) {
+
             let children_entities = entity_children.iter().collect::<Vec<_>>();
             children_entities.into_iter().for_each(|entity| {
-                // TODO: implement parameter to exclude non-AppComponent entities
-                children.push(get_app_entity_data(entity, world))
+
+                if !detailed_mode && world.get::<AppEntity>(entity).is_none() {
+                    return;
+                }
+
+                children.push(get_app_entity_data(entity, detailed_mode, world))
             });
         }
 
@@ -294,19 +300,34 @@ mod app_state_dump {
     // =============================================================================
 
     #[derive(Resource)]
-    pub struct AppStateDumpSystemId(pub bevy::ecs::system::SystemId);
+    pub struct AppStateDumpSystem {
+        pub system_id: bevy::ecs::system::SystemId,
+        requested_detailed: Option<bool>,
+    }
+
+    impl AppStateDumpSystem {
+        pub fn new(system_id: bevy::ecs::system::SystemId) -> Self {
+            return Self{
+                system_id,
+                requested_detailed: None,
+            }
+        }
+    }
 
 
-    pub(super) fn app_state_dump_input_wrapper(keyboard_input: Res<ButtonInput<KeyCode>>, system_body_id: Res<AppStateDumpSystemId>, mut cmd: Commands) {
+    pub(super) fn app_state_dump_input_wrapper(keyboard_input: Res<ButtonInput<KeyCode>>, mut app_state_dump_system_res: ResMut<AppStateDumpSystem>, mut cmd: Commands) {
 
         const TRIGGER_KEYCODE: KeyCode = KeyCode::F1;
+        const DETAILED_MODE_KEYCODE: KeyCode = KeyCode::ShiftLeft;
 
-        let mut kb_input_just_pressed = keyboard_input.into_inner().get_just_pressed();
-        if kb_input_just_pressed.len() == 0 || *kb_input_just_pressed.next().unwrap() != TRIGGER_KEYCODE {
+        if keyboard_input.just_pressed(TRIGGER_KEYCODE) == false {
             return;
         }
-
         trace!("App state dump input wrapper system called");
-        cmd.run_system(system_body_id.0);
+
+        let detailed = keyboard_input.pressed(DETAILED_MODE_KEYCODE);
+        app_state_dump_system_res.requested_detailed = Some(detailed);
+        
+        cmd.run_system(app_state_dump_system_res.system_id);
     }
 }
