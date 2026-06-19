@@ -16,18 +16,20 @@ release_default = ["bevy_features"]
 enable_bevy_logging = []
 bevy_features = [
     "bevy/2d_bevy_render",
-    "bevy/ui_bevy_render",
-    "bevy/ui_api",
     "bevy/scene",
     "bevy/picking",
-    "bevy/std",
     "bevy/default_app",
     "bevy/multi_threaded",
     "bevy/bevy_winit",
     "bevy/wayland",
     "bevy/sysinfo_plugin",
 ]
-bevy_debug_features = ["bevy/debug", "bevy/bevy_dev_tools", "bevy/dynamic_linking", "bevy/track_location"]
+bevy_debug_features = [
+    "bevy/debug",
+    "bevy/dynamic_linking",
+    "bevy/track_location"
+]
+
 
 [profile.dev.package.ecsptt]
 codegen-backend = "cranelift"
