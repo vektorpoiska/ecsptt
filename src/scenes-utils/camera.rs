@@ -3,7 +3,7 @@
 use bevy::prelude::*;
 
 // local
-use crate::AppComponent;
+use crate::AppEntity;
 
 
 // TODO: Use PanCamera with native control implementation, https://docs.rs/bevy/0.18.1/bevy/camera_controller/pan_camera/index.html
@@ -38,7 +38,7 @@ fn setup_camera(mut commands: Commands) {
         .with_translation(vec3(0.0, 0.0, 0.0));
 
     commands.spawn((
-        AppComponent,
+        AppEntity,
         Name::new("Main2DCamera"),
         Main2DCamera,
         Camera2d::default(), Projection::Orthographic(projection),

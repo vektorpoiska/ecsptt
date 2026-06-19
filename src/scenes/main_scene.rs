@@ -5,7 +5,7 @@ use bevy::color::Color;
 use bevy::color::palettes::basic::{RED, GREEN, BLUE};
 
 // local
-use crate::{AppComponent, AppChildOf};
+use crate::{AppEntity, AppChildOf};
 use crate::default_font::DefaultFont;
 
 
@@ -16,7 +16,7 @@ use crate::default_font::DefaultFont;
 
 #[derive(Component, Reflect, Clone, Copy)]
 #[relationship_target(relationship = SquareText<T>, linked_spawn)]
-#[require(AppComponent)]
+#[require(AppEntity)]
 #[require(Name)]
 #[require(Transform)]
 #[require(Mesh2d)]
@@ -54,7 +54,7 @@ enum SquareMarkerColor {
 
 #[derive(Component, Reflect)]
 #[relationship(relationship_target = SquareMarker<T>)]
-#[require(AppComponent)]
+#[require(AppEntity)]
 #[require(Name)]
 #[require(Transform)]
 #[require(Text2d)]
@@ -87,7 +87,7 @@ pub fn setup_entities(
         let mut square_entity = commands.spawn_empty();
 
         square_entity.insert((
-            AppComponent,
+            AppEntity,
             Name::new(format!("Square({:?})", color))
         ));
         
@@ -114,7 +114,7 @@ pub fn setup_entities(
         
         // INFO: No need to insert the square text marker("SquareText"), it will be inserted by the 'AppChildOf' component
         let square_text_entity = (
-            AppComponent,
+            AppEntity,
             Name::new(format!("SquareText({:?})", color)),
             AppChildOf::new(square_entity.id()),
             Transform::from_translation(Vec3::ZERO.with_z(1.0)).with_scale(Vec3::splat(1.0 / SQUARE_SCALE).xy().extend(1.0)),

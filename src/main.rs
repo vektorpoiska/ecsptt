@@ -23,7 +23,6 @@ use top_level_entities::TopLevelEntitiesLocalPlugin;
 pub use top_level_entities::{TopLevelEntities, AppTypeRegistry};
 
 
-// TODO: rename AppComponent to AppEntityMarker(or just AppEntity)
 
 // TODO: implementar sistema de gerenciamento de cenas mudanças de estado
 //       TODO: Implementar sistema de estados primitivos/de alto nível, usar o estado para desativar sistemas desnecessários.
@@ -90,11 +89,11 @@ fn main() {
 
 #[derive(Component, Reflect, Default, Debug)]
 #[component(immutable)]
-pub struct AppComponent;
+pub struct AppEntity;
 
 
 #[derive(Component, Reflect, Debug)]
-#[require(AppComponent)]
+#[require(AppEntity)]
 pub struct AppChildOf { pub parent: Entity }
 impl AppChildOf { 
 
