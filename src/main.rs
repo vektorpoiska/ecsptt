@@ -20,15 +20,17 @@ use window_config::WindowConfigLocalPlugin;
 use camera::CameraLocalPlugin;
 use default_font::DefaultFontLocalPlugin;
 use top_level_entities::TopLevelEntitiesLocalPlugin;
+pub use top_level_entities::{TopLevelEntities, AppTypeRegistry};
 
 
-// TODO: implementar sistema para gerar um arquivo com a árvore atual de entidades do app, através de um atalho do teclado
+// TODO: rename AppComponent to AppEntityMarker(or just AppEntity)
 
 // TODO: implementar sistema de gerenciamento de cenas mudanças de estado
 //       TODO: Implementar sistema de estados primitivos/de alto nível, usar o estado para desativar sistemas desnecessários.
 //       TODO: Implementar estado da dela inicial, apenas com um texto indicando qual tecla deve ser pressionada para ir em frente
 //       TODO: Expandir e adaptar o sistema de entidades-bloco atual, adicionando nesse "estado principal" do app um sistema de pause, com um popup visível e o congelamento das cenas durante esse estado
 //       TODO: Implementar sistema de stack de estados, com uma stack global dos estados atuais, diretamente ligado a um sistema para enviar eventos para as entidades topo sobre a mudança de estado(ou talvez só a que representava o topo anterior do estado)
+
 
 
 pub(self) const DIAGNOSTICS_LOGGING_INTERVAL_SECS: u64 = 2;
@@ -40,7 +42,7 @@ fn main() {
     setup_logging_system();
     let mut app = App::new();
 
-
+    
     // ---------------------------------------------------------------------
     // Plugins
 
@@ -86,12 +88,12 @@ fn main() {
 // App State
 // ============================================================================= 
 
-#[derive(Component, Default, Debug)]
+#[derive(Component, Reflect, Default, Debug)]
 #[component(immutable)]
 pub struct AppComponent;
 
 
-#[derive(Component, Debug)]
+#[derive(Component, Reflect, Debug)]
 #[require(AppComponent)]
 pub struct AppChildOf { pub parent: Entity }
 impl AppChildOf { 
@@ -109,7 +111,7 @@ impl AppChildOf {
 fn setup_logging_system() {
 
     let max_level = if cfg!(feature = "bevy_debug_features") {
-        tracing_subscriber::filter::LevelFilter::DEBUG
+        tracing_subscriber::filter::LevelFilter::TRACE
     } else {
         tracing_subscriber::filter::LevelFilter::INFO
     }.to_string().to_lowercase();

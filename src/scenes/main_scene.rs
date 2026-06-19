@@ -14,7 +14,7 @@ use crate::default_font::DefaultFont;
 // Square Marker
 // ============================================================================= 
 
-#[derive(Component, Clone, Copy)]
+#[derive(Component, Reflect, Clone, Copy)]
 #[relationship_target(relationship = SquareText<T>, linked_spawn)]
 #[require(AppComponent)]
 #[require(Name)]
@@ -24,7 +24,7 @@ use crate::default_font::DefaultFont;
 pub struct SquareMarker<T: 'static + ?Sized + Send + Sync + Default> {
     #[relationship]
     square_text: Entity,
-    _p: std::marker::PhantomData<T>
+    _p: T,
 }
 
 impl<T: 'static + ?Sized + Send + Sync + Default> Default for SquareMarker<T> {
@@ -34,13 +34,13 @@ impl<T: 'static + ?Sized + Send + Sync + Default> Default for SquareMarker<T> {
 }
 
 
-#[derive(Default)]
+#[derive(Default, Reflect)]
 pub struct RedSquareMarker;
 
-#[derive(Default)]
+#[derive(Default, Reflect)]
 pub struct GreenSquareMarker;
 
-#[derive(Default)]
+#[derive(Default, Reflect)]
 pub struct BlueSquareMarker;
 
 #[derive(Debug)]
@@ -52,7 +52,7 @@ enum SquareMarkerColor {
 // Square Text Marker
 // ============================================================================= 
 
-#[derive(Component)]
+#[derive(Component, Reflect)]
 #[relationship(relationship_target = SquareMarker<T>)]
 #[require(AppComponent)]
 #[require(Name)]
@@ -63,7 +63,7 @@ enum SquareMarkerColor {
 pub struct SquareText<T: 'static + ?Sized + Send + Sync + Default> {
     #[relationship]
     parent: Entity,
-    _p: std::marker::PhantomData<T>,
+    _p: T,
 }
 
 
@@ -127,7 +127,7 @@ pub fn setup_entities(
         
         commands.spawn(square_text_entity);
     };
-
+    
     spawn_square(SquareMarkerColor::Red, Vec3::new(0.0, 0.0, -2.0));
     spawn_square(SquareMarkerColor::Green, Vec3::new(-(HALF_SQUARE_SCALE + DISTANCE), -(HALF_SQUARE_SCALE + DISTANCE), -4.0));
     spawn_square(SquareMarkerColor::Blue, Vec3::new(HALF_SQUARE_SCALE + DISTANCE, HALF_SQUARE_SCALE + DISTANCE, 0.0));
@@ -153,7 +153,7 @@ pub fn handle_input(
     match keyboard_input.get_just_pressed().next().unwrap() {
         KeyCode::ArrowUp => transform.translation.z += 1.0,
         KeyCode::ArrowDown => transform.translation.z += -1.0,
-        _ => (),
+        _ => return,
     };
 
     debug!("current red square z: {}", transform.translation.z);

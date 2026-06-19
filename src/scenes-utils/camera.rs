@@ -8,7 +8,7 @@ use crate::AppComponent;
 
 // TODO: Use PanCamera with native control implementation, https://docs.rs/bevy/0.18.1/bevy/camera_controller/pan_camera/index.html
 
-#[derive(Component)]
+#[derive(Component, Reflect)]
 #[component(immutable)]
 #[require(Camera2d)]
 #[require(Camera)]
