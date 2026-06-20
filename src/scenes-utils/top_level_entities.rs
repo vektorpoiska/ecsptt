@@ -9,8 +9,8 @@ use bevy::ecs::world::DeferredWorld;
 use bevy::reflect::TypeRegistry;
 
 // local
-use crate::AppEntity;
-use crate::AppChildOf;
+use crate::state::AppEntity;
+use crate::state::AppChildOf;
 
 
 
@@ -24,7 +24,7 @@ pub struct AppTypeRegistry(pub TypeRegistry);
 
 
 
-pub struct TopLevelEntitiesLocalPlugin;
+pub(super) struct TopLevelEntitiesLocalPlugin;
 
 impl Plugin for TopLevelEntitiesLocalPlugin {
 
