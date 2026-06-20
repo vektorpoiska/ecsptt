@@ -12,7 +12,7 @@ use std::time::Duration;
 
 // external
 use bevy::prelude::*;
-use bevy::diagnostic::{LogDiagnosticsPlugin, FrameTimeDiagnosticsPlugin};
+use bevy::diagnostic::{LogDiagnosticsPlugin, FrameTimeDiagnosticsPlugin, DiagnosticPath};
 
 // local
 use main_scene::{setup_entities, handle_input};
@@ -23,7 +23,6 @@ use top_level_entities::TopLevelEntitiesLocalPlugin;
 pub use top_level_entities::{TopLevelEntities, AppTypeRegistry};
 
 
-
 // TODO: implementar sistema de gerenciamento de cenas mudanças de estado
 //       TODO: Implementar sistema de estados primitivos/de alto nível, usar o estado para desativar sistemas desnecessários.
 //       TODO: Implementar estado da dela inicial, apenas com um texto indicando qual tecla deve ser pressionada para ir em frente
@@ -32,9 +31,10 @@ pub use top_level_entities::{TopLevelEntities, AppTypeRegistry};
 
 
 
-pub(self) const DIAGNOSTICS_LOGGING_INTERVAL_SECS: u64 = 2;
-pub(self) const ENABLE_BEVY_DIAGNOSTICS: bool = false;
-pub(self) const ENABLE_FRAME_TIME_LOGGING: bool = false;
+pub(self) const ENABLE_BEVY_DIAGNOSTICS: bool = true;
+pub(self) const DIAGNOSTICS_ENABLE_CONSOLE_OUTPUT: bool = true;
+pub(self) const DIAGNOSTICS_ENABLE_FRAME_TIME_LOGGING: bool = false;
+pub(self) const DIAGNOSTICS_CONSOLE_OUTPUT_INTERVAL_SECS: u64 = 2;
 
 fn main() {
 
@@ -52,9 +52,19 @@ fn main() {
     );
 
     if ENABLE_BEVY_DIAGNOSTICS {
-        app.add_plugins(LogDiagnosticsPlugin{ wait_duration: Duration::from_secs(DIAGNOSTICS_LOGGING_INTERVAL_SECS), ..default() });
 
-        if ENABLE_FRAME_TIME_LOGGING {
+        if DIAGNOSTICS_ENABLE_CONSOLE_OUTPUT {
+            app.add_plugins(LogDiagnosticsPlugin{
+                wait_duration: Duration::from_secs(DIAGNOSTICS_CONSOLE_OUTPUT_INTERVAL_SECS),
+                filter: Some(bevy::platform::collections::HashSet::from([
+                    DiagnosticPath::new("fps"),
+                    DiagnosticPath::new("frame_time"),
+                ])),
+                ..default() 
+            });
+        }
+
+        if DIAGNOSTICS_ENABLE_FRAME_TIME_LOGGING {
             app.add_plugins(FrameTimeDiagnosticsPlugin::default());
         }
     }
@@ -121,7 +131,7 @@ fn setup_logging_system() {
         tracing_subscriber::filter::LevelFilter::INFO
     }.to_string().to_lowercase();
 
-    let filter = format!("{global_level},wgpu_hal=warn,ecsptt={max_level}");
+    let filter = format!("{global_level},wgpu_hal=warn,naga=info,ecsptt={max_level}");
 
     tracing_subscriber::fmt()
         .with_env_filter(&filter)

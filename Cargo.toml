@@ -4,7 +4,7 @@ version = "0.1.0"
 edition = "2024"
 
 [dependencies]
-bevy = { version = "0.18.1", default-features = false, optional = true }
+bevy = { version = "0.19.0", default-features = false, optional = true }
 tracing-subscriber = { version  = "*", features = ["ansi", "fmt", "chrono"] }
 chrono = { version = "0.4.45" }
 serde = { version = "*", features = ["derive"] }
@@ -16,6 +16,7 @@ release_default = ["bevy_features"]
 enable_bevy_logging = []
 bevy_features = [
     "bevy/2d_bevy_render",
+    "bevy/ui_bevy_render",
     "bevy/scene",
     "bevy/picking",
     "bevy/default_app",
@@ -26,6 +27,7 @@ bevy_features = [
 ]
 bevy_debug_features = [
     "bevy/debug",
+    "bevy/bevy_dev_tools",
     "bevy/dynamic_linking",
     "bevy/track_location"
 ]
