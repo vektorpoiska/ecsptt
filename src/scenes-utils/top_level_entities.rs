@@ -67,7 +67,9 @@ impl Plugin for TopLevelEntitiesLocalPlugin {
     }
 }
 
-// TODO: verificar se é possível detectar um processo de despawn, e nesse caso, não remover a entidade do top level na remoção do AppChildOf
+
+// TODO: Reestruturar o gerenciamento de entidates top level para o comportamento do bevy 0.19.0
+
 
 // =============================================================================
 // AppChildOf handlers

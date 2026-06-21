@@ -9,6 +9,7 @@ tracing-subscriber = { version  = "*", features = ["ansi", "fmt", "chrono"] }
 chrono = { version = "0.4.45" }
 serde = { version = "*", features = ["derive"] }
 serde_json = { version = "1.0.150" }
+strum = { version = "0.28", features = ["derive"] }
 
 [features]
 default = ["bevy_features", "bevy_debug_features"]

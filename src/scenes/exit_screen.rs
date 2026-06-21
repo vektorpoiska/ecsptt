@@ -64,6 +64,7 @@ fn setup_scene(mut commands: Commands, dfont: Res<crate::default_font::DefaultFo
         Visibility
         Children [
             #ExitScreenSceneWhiteSquare
+            AppEntity
             Mesh2d(asset_value(Rectangle::default()))
             MeshMaterial2d::<ColorMaterial>(asset_value(Color::from(WHITE)))
             Transform { translation: Vec3::new(0.0, 0.0, -1.0), scale: Vec3{x: {SCALE * X_SCALE_FACTOR}, y: SCALE, z: SCALE} }

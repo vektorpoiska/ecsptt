@@ -2,11 +2,13 @@
 // external
 use bevy::prelude::*;
 use bevy::color::Color;
-use bevy::color::palettes::basic::{RED, GREEN, BLUE};
+use bevy::asset::HandleTemplate;
+use bevy::text::FontSourceTemplate;
+use bevy::color::palettes::basic::{RED, GREEN, BLUE, WHITE};
 
 // local
-use crate::state::{AppState, AppEntity, AppChildOf};
-use crate::default_font::DefaultFont;
+use crate::state::{AppState, AppEntity};
+use crate::default_font;
 
 
 
@@ -31,7 +33,7 @@ impl Plugin for MainScreenPlugin {
 // Main screen scene entity and child entity tag
 // ============================================================================= 
 
-#[derive(Component, Reflect, Default)]
+#[derive(Component, Reflect, Default, Clone)]
 #[relationship_target(relationship = MainScreenSceneChild)]
 struct MainScreenScene(Vec<Entity>);
 
@@ -41,139 +43,149 @@ struct MainScreenSceneChild(Entity);
 
 
 // =============================================================================
-// Square Marker
+// Square implementation
 // ============================================================================= 
 
-#[derive(Component, Reflect, Clone, Copy)]
-#[relationship_target(relationship = SquareText<T>)]
-#[require(AppEntity)]
-#[require(Name)]
-#[require(Transform)]
-#[require(Mesh2d)]
-#[require(MeshMaterial2d<ColorMaterial>)]
-struct SquareMarker<T: 'static + ?Sized + Send + Sync + Default> {
-    #[relationship]
-    square_text: Entity,
-    _p: T,
-}
 
-impl<T: 'static + ?Sized + Send + Sync + Default> Default for SquareMarker<T> {
-    fn default() -> Self {
-        Self { square_text: Entity::PLACEHOLDER, _p: Default::default() }
-    }
-}
+// ---------------------------------------------------------------------
+// Identifiers and markers
 
-
-#[derive(Default, Reflect)]
-struct RedSquareMarker;
-
-#[derive(Default, Reflect)]
-struct GreenSquareMarker;
-
-#[derive(Default, Reflect)]
-struct BlueSquareMarker;
-
-#[derive(Debug)]
-enum SquareMarkerColor {
+#[derive(Debug, strum::Display)]
+enum SquareColor {
     Red, Green, Blue,
 }
 
-// =============================================================================
-// Square Text Marker
-// ============================================================================= 
+#[derive(Component, Reflect, Clone, Default)]
+struct RedSquare;
 
-#[derive(Component, Reflect)]
-#[relationship(relationship_target = SquareMarker<T>)]
-#[require(AppEntity)]
-#[require(Name)]
-#[require(Transform)]
-#[require(Text2d)]
-#[require(TextColor)]
-#[require(TextFont)]
-struct SquareText<T: 'static + ?Sized + Send + Sync + Default> {
-    #[relationship]
-    parent: Entity,
-    _p: T,
+#[derive(Component, Reflect, Clone, Default)]
+struct GreenSquare;
+
+#[derive(Component, Reflect, Clone, Default)]
+struct BlueSquare;
+
+
+// ---------------------------------------------------------------------
+// Square
+
+#[derive(Component, Reflect, Default, Clone)]
+struct Square;
+
+#[derive(Debug)]
+struct SquareProps {
+    color: SquareColor,
+    position: Vec2,
+    depth: f32,
 }
+
+impl SquareProps { pub fn new(color: SquareColor, position: Vec2, depth: f32) -> Self { Self{ color, position, depth} } }
+
+
+impl Square {
+
+    const SCALE: f32 = 100.0;
+
+    pub fn build(props: SquareProps, dfont: Res<default_font::DefaultFont>) -> impl Scene {
+
+        let (color_marker, square_color): (Box<dyn Scene>, Srgba) = match props.color {
+            SquareColor::Red   => (Box::new(bsn!{RedSquare}), RED),
+            SquareColor::Green => (Box::new(bsn!{GreenSquare}), GREEN),
+            SquareColor::Blue  => (Box::new(bsn!{BlueSquare}), BLUE),
+        };
+
+        let square_transform = Transform::from_translation(props.position.extend(props.depth))
+            .with_scale(Vec3::splat(Self::SCALE).with_z(1.0));
+
+        let square_text_transform = Transform::from_translation(Vec3::ZERO.with_z(1.0))
+            .with_scale(Vec3::splat(1.0 / Self::SCALE).xy().extend(1.0));
+
+        let font_handle = HandleTemplate::Handle(dfont.font_handle.clone());
+        let font_source = FontSourceTemplate::Handle(font_handle);
+
+        
+        return bsn!{
+        
+            AppEntity
+            
+            Name(format!("Square({})", props.color))
+            Square       // Entity Tag
+            color_marker // Square Color Tag
+            
+            Mesh2d(asset_value(Rectangle::default()))
+            MeshMaterial2d::<ColorMaterial>(asset_value(Color::from(square_color)))
+            Transform::from(square_transform)
+        
+            Children [
+                AppEntity
+
+                Name(format!("SquareText(for {} Square)", props.color))
+                SquareText // Entity Tag
+        
+                Text2d::new(format!("{}", props.depth))
+                TextColor::from(WHITE)
+                TextFont { font_size: FontSize::Px(60.0), font: font_source }  
+                Transform::from(square_text_transform)
+            ]
+        
+        };
+    }
+}
+
+// ---------------------------------------------------------------------
+// Square text
+
+#[derive(Component, Reflect, Default, Clone)]
+struct SquareText;
 
 
 // =============================================================================
 // Scene setup
 // ============================================================================= 
 
-fn setup_scene(
-    mut commands: Commands,
-    mut meshes: ResMut<Assets<Mesh>>,
-    mut materials: ResMut<Assets<ColorMaterial>>,
-    default_font: Res<DefaultFont>,
-) {
+fn setup_scene(mut cmd: Commands, dfont: Res<default_font::DefaultFont>) {
 
-    let main_screen_scene_entity_id = commands.spawn((
-        MainScreenScene::default(),
-        DespawnOnExit(SELF_SCENE_STATE),
-        Transform::default(), Visibility::default(),
-    )).id();
-    
-    const SQUARE_SCALE: f32 = 100.0;
-    const HALF_SQUARE_SCALE: f32 = SQUARE_SCALE / 2.0;
-    const DISTANCE: f32 = 25.0;
+    cmd.queue_spawn_scene(bsn!{
         
-    let mut spawn_square = |color: SquareMarkerColor, pos: Vec3| {
-
-        // ---------------------------------------------------------------------
-        // Build square entity
+        AppEntity
         
-        let mut square_entity = commands.spawn(ChildOf(main_screen_scene_entity_id));
+        #MainScreenScene
+        MainScreenScene
+        DespawnOnExit::<AppState>(SELF_SCENE_STATE)
 
-        // tag and name
-        square_entity.insert((
-            AppEntity,
-            Name::new(format!("Square({:?})", color))
-        ));
-
-        // body
-        square_entity.insert((
-            Mesh2d(meshes.add(Rectangle::default())),
-            MeshMaterial2d(materials.add(Color::from(match color {
-                SquareMarkerColor::Red => RED,
-                SquareMarkerColor::Blue => BLUE,
-                SquareMarkerColor::Green => GREEN,
-            }))),
-            Transform::from_translation(pos)
-                .with_scale(Vec3::splat(SQUARE_SCALE).with_z(1.0)),
-        ));
-
-        // marker
-        match color {
-            SquareMarkerColor::Red => square_entity.insert(SquareMarker::<RedSquareMarker>::default()),
-            SquareMarkerColor::Green => square_entity.insert(SquareMarker::<GreenSquareMarker>::default()),
-            SquareMarkerColor::Blue => square_entity.insert(SquareMarker::<BlueSquareMarker>::default()),
-        };
-
-        
-
-        // ---------------------------------------------------------------------
-        // Build square text entity
-        
-        // INFO: No need to insert the square text marker("SquareText"), it will be inserted by the 'AppChildOf' component
-        let square_text_entity = (
-            AppEntity,
-            Name::new(format!("SquareText({:?})", color)),
-            AppChildOf::new(square_entity.id()),
-            Transform::from_translation(Vec3::ZERO.with_z(1.0)).with_scale(Vec3::splat(1.0 / SQUARE_SCALE).xy().extend(1.0)),
-            Text2d::new(format!("{}", pos.z)),
-            TextColor::WHITE,
-            TextFont::default()
-                .with_font_size(60.0)
-                .with_font(default_font.font_handle.clone())
-        );
-        
-        commands.spawn(square_text_entity);
-    };
-    
-    spawn_square(SquareMarkerColor::Red, Vec3::new(0.0, 0.0, -2.0));
-    spawn_square(SquareMarkerColor::Green, Vec3::new(-(HALF_SQUARE_SCALE + DISTANCE), -(HALF_SQUARE_SCALE + DISTANCE), -4.0));
-    spawn_square(SquareMarkerColor::Blue, Vec3::new(HALF_SQUARE_SCALE + DISTANCE, HALF_SQUARE_SCALE + DISTANCE, 0.0));
+        Transform Visibility
+        Children [
+            ({
+                Square::build(
+                    SquareProps::new(
+                        SquareColor::Red,
+                        Vec2::new(0.0, 0.0), 
+                        -2.0f32
+                    ),
+                    Res::clone(&dfont)
+                )
+            }),
+            ({
+                Square::build(
+                    SquareProps::new(
+                        SquareColor::Green,
+                        Vec2::new(-75.0, -75.0),
+                        -4.0f32
+                    ),
+                    Res::clone(&dfont)
+                )
+            }),
+            ({
+                Square::build(
+                    SquareProps::new(
+                        SquareColor::Blue,
+                        Vec2::new(75.0, 75.0),
+                        0.0f32
+                    ),
+                    Res::clone(&dfont)
+                )
+            })
+        ]
+    });
 }
 
 
@@ -183,7 +195,7 @@ fn setup_scene(
 
 fn handle_square_input(
     keyboard_input: Res<ButtonInput<KeyCode>>,
-    mut transform: Single<&mut Transform, With<SquareMarker<RedSquareMarker>>>,
+    mut transform: Single<&mut Transform, With<RedSquare>>,
 ) {
     
     let keyboard_input = keyboard_input.into_inner();
