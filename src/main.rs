@@ -1,13 +1,25 @@
 
-// modules
+// =============================================================================
+// Modules
+// ============================================================================= 
+
+// ---------------------------------------------------------------------
+// App Infrastructure 
+
 #[path = "state.rs"]                           pub mod state;
 #[path = "scenes-utils/top_level_entities.rs"] pub mod top_level_entities;
+#[path = "scenes-utils/app_state_dump.rs"]     pub mod app_state_dump;
 #[path = "scenes-utils/default_font.rs"]       pub mod default_font;
 #[path = "scenes-utils/camera.rs"]             pub mod camera;
+#[path = "scenes-utils/window_config.rs"]      pub mod window_config;
+
+// ---------------------------------------------------------------------
+// Scenes
+
 #[path = "scenes/main_screen.rs"]              mod main_screen;
 #[path = "scenes/menu_screen.rs"]              mod menu_screen;
 #[path = "scenes/exit_screen.rs"]              mod exit_screen;
-#[path = "scenes-utils/window_config.rs"]      mod window_config;
+
 
 
 // builtin
@@ -22,10 +34,10 @@ use window_config::WindowConfigLocalPlugin;
 use camera::CameraLocalPlugin;
 use default_font::DefaultFontLocalPlugin;
 use top_level_entities::TopLevelEntitiesLocalPlugin;
+use app_state_dump::AppStateDumpPlugin;
 
 
 // TODO: implementar sistema de gerenciamento de cenas mudanças de estado
-//       TODO: Implementar estado da dela inicial, apenas com um texto indicando qual tecla deve ser pressionada para ir em frente
 //       TODO: Expandir e adaptar o sistema de entidades-bloco atual, adicionando nesse "estado principal" do app um sistema de pause, com um popup visível e o congelamento das cenas durante esse estado
 //       TODO: Implementar sistema de stack de estados, com uma stack global dos estados atuais, diretamente ligado a um sistema para enviar eventos para as entidades topo sobre a mudança de estado(ou talvez só a que representava o topo anterior do estado)
 
@@ -37,6 +49,11 @@ fn main() {
     let mut app = App::new();
 
     // ---------------------------------------------------------------------
+    // App type registry
+
+    app.insert_resource(AppTypeRegistry::new_with_derived_types());
+    
+    // ---------------------------------------------------------------------
     // Setup default plugins
 
     app.add_plugins(DefaultPlugins.build()
@@ -47,12 +64,13 @@ fn main() {
 
     // setup diagnostics plugins
     setup_app_diagnostics(&mut app);
-    
+
     // ---------------------------------------------------------------------
     // Local Plugins
 
     app.add_plugins(WindowConfigLocalPlugin);
     app.add_plugins(TopLevelEntitiesLocalPlugin);
+    app.add_plugins(AppStateDumpPlugin);
     app.add_plugins(DefaultFontLocalPlugin);
     app.add_plugins(CameraLocalPlugin);
 
@@ -60,7 +78,7 @@ fn main() {
     // State setup
 
     app.init_state::<crate::state::AppState>();
-    
+
     // ---------------------------------------------------------------------
     // State plugins
 
@@ -131,7 +149,7 @@ fn setup_app_diagnostics(app: &mut App) {
                     DiagnosticPath::new("fps"),
                     DiagnosticPath::new("frame_time"),
                 ])),
-                ..default() 
+                ..default()
             });
         }
 
