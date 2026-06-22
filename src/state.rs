@@ -17,13 +17,7 @@ pub struct AppEntity;
 
 #[derive(Component, Reflect, Debug)]
 #[require(AppEntity)]
-pub struct AppChildOf { pub parent: Entity }
-impl AppChildOf { 
-
-    pub fn new(entity: Entity) -> Self { 
-        Self{ parent: entity } 
-    }
-}
+pub struct AppChildOf;
 
 
 // =============================================================================

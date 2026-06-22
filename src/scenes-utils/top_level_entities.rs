@@ -44,14 +44,12 @@ impl Plugin for TopLevelEntitiesLocalPlugin {
 
         // AppEntity hooks
         let hooks = app.world_mut().register_component_hooks::<AppEntity>();
-        hooks.on_insert(handle_app_entity_on_insert);
+        hooks.on_add(handle_app_entity_on_add);
         hooks.on_remove(handle_app_entity_on_remove);
 
-        // AppChildOf hooks
-        let hooks = app.world_mut().register_component_hooks::<AppChildOf>();
-        hooks.on_add(handle_app_child_of_on_add);
-        hooks.on_remove(handle_app_child_of_on_remove);
-
+        // AppChildOf management observers
+        app.add_observer(handle_childof_add_at_app_entity);
+        app.add_observer(handle_childof_remove_at_app_entity);
 
         // ---------------------------------------------------------------------
         // App state dumping system
@@ -68,64 +66,57 @@ impl Plugin for TopLevelEntitiesLocalPlugin {
 }
 
 
-// TODO: Reestruturar o gerenciamento de entidates top level para o comportamento do bevy 0.19.0
-
-
 // =============================================================================
-// AppChildOf handlers
-// =============================================================================
+// ChildOf observers for AppChildOf management
+// ============================================================================= 
 
-fn handle_app_child_of_on_add(mut def_world: DeferredWorld, ctx: HookContext) {
+fn handle_childof_add_at_app_entity(event: On<Add, AppEntity>, mut def_world: DeferredWorld, _: Single<Entity, Without<AppChildOf>>) {
 
-    trace!("AppChildOf ON_ADD hook called, entity: {}", display_entity(ctx.entity, &def_world));
+    trace!("AppChildOf observer for ChildOf ADD:\tcalled, entity: {}", display_entity(event.entity, &def_world));
+    debug_assert!(def_world.get::<AppChildOf>(event.entity).is_none());
 
-    // ---------------------------------------------------------------------
-    // Component constructor
-
-    let entity_parent = def_world.get::<AppChildOf>(ctx.entity).expect("Failed to get AppChildOf from ON_ADD hook").parent;
-    def_world.commands().entity(ctx.entity).insert(ChildOf(entity_parent));
-
-    // ---------------------------------------------------------------------
-    // Top Level Management
-
-    let mut top_level = def_world.resource_mut::<TopLevelEntities>();
-
-    match top_level.states.remove(&ctx.entity) {
-        true => debug!("AppChildOf ON_ADD hook, entity {} removed from the top level", display_entity(ctx.entity, &def_world)),
-        false => debug!("AppChildOf ON_ADD hook, entity {} was not present at the top level, no changes were made", display_entity(ctx.entity, &def_world)),
-    };
+    debug!("AppChildOf observer for ChildOf ADD:\tAppChildOf added to entity({})", display_entity(event.entity, &def_world));
+    def_world.commands().entity(event.entity).insert(AppChildOf);
 }
 
-fn handle_app_child_of_on_remove(mut def_world: DeferredWorld, ctx: HookContext) {
+fn handle_childof_remove_at_app_entity(event: On<Remove, AppEntity>, mut def_world: DeferredWorld, _: Single<Entity, With<AppChildOf>>) {
 
-    trace!("AppChildOf ON_REMOVE hook called, entity: {}", display_entity(ctx.entity, &def_world));
-    debug!("AppChildOf ON_REMOVE hook, entity {} lost its AppChildOf, adding it to the list of top level entities", display_entity(ctx.entity, &def_world));
+    trace!("AppChildOf observer for ChildOf REMOVE:\tcalled, entity: {}", display_entity(event.entity, &def_world));
+    debug_assert!(def_world.get::<AppChildOf>(event.entity).is_some());
 
-    let mut top_level = def_world.resource_mut::<TopLevelEntities>();
-    assert!(top_level.states.contains(&ctx.entity) == false);
-    top_level.states.insert(ctx.entity);
+    debug!("AppChildOf observer for ChildOf REMOVE:\tremoving AppChildOf from the entity({})", display_entity(event.entity, &def_world));
+    def_world.commands().entity(event.entity).try_remove::<AppChildOf>();
 }
-
 
 // =============================================================================
 // AppEntity handlers
 // =============================================================================
 
-fn handle_app_entity_on_insert(mut def_world: DeferredWorld, ctx: HookContext) {
+fn handle_app_entity_on_add(mut def_world: DeferredWorld, ctx: HookContext) {
 
-    trace!("AppEntity ON_INSERT hook called, entity: {}", display_entity(ctx.entity, &def_world));
+    trace!("AppEntity ON_INSERT hook:\tcalled, entity: {}", display_entity(ctx.entity, &def_world));
 
-    // if the entity already have a AppChildOf, nothing needs to be done
-    if let Some(app_child_of) = def_world.get::<AppChildOf>(ctx.entity) {
-        debug!("AppEntity ON_INSERT hook, entity({}) has a parent({})",
+    let (has_child_of, entity) = if let Some(d) = def_world.get::<ChildOf>(ctx.entity) {
+        (true, Some(d.0))
+    } else { (false, None) };
+
+    // if the entity have a ChildOf, we need to insert an AppChildOf if it does not exists
+    if has_child_of && (def_world.get::<AppChildOf>(ctx.entity).is_none()) {
+        trace!("AppEntity ON_INSERT hook:\tentity({}) has an ChildOf component but not an AppChildOf one, adding it...", display_entity(ctx.entity, &def_world));
+        def_world.commands().entity(ctx.entity).insert(AppChildOf);
+    }
+    
+    // if the entity already parent, nothing needs to be done
+    if has_child_of {
+        debug!("AppEntity ON_INSERT hook:\tentity({}) has a parent({})",
             display_entity(ctx.entity, &def_world),
-            display_entity(app_child_of.parent, &def_world)
+            display_entity(entity.unwrap(), &def_world)
         );
         return;
     }
 
     // add the entity to the top level
-    debug!("AppEntity ON_INSERT hook, entity({}) do not have a parent entity, adding it to the top level",
+    debug!("AppEntity ON_INSERT hook:\tentity({}) do not have a parent entity, adding it to the top level",
         display_entity(ctx.entity, &def_world),
     );
 
@@ -138,13 +129,25 @@ fn handle_app_entity_on_insert(mut def_world: DeferredWorld, ctx: HookContext) {
 
 fn handle_app_entity_on_remove(mut def_world: DeferredWorld, ctx: HookContext) {
 
-    trace!("AppEntity ON_REMOVE hook called, entity: {}", display_entity(ctx.entity, &def_world));
+    let entity_repr = display_entity(ctx.entity, &def_world);
+    trace!("AppEntity ON_REMOVE hook:\tcalled, entity: {entity_repr}");
 
-    let mut top_level = def_world.resource_mut::<TopLevelEntities>();
-    match top_level.states.remove(&ctx.entity) {
-        true => debug!("AppEntity ON_REMOVE hook, entity {} removed from the top level", display_entity(ctx.entity, &def_world)),
-        false => debug!("AppEntity ON_REMOVE hook, entity {} was not present at the top level, no changes were made", display_entity(ctx.entity, &def_world)),
+    // If the entity has an AppChildOf, remove it
+    if def_world.get::<AppChildOf>(ctx.entity).is_some() {
+        debug!("AppEntity ON_REMOVE hook:\tAppEntity component is being removed from entity({entity_repr}). Removing the AppChildOf component that is also present");
+        def_world.commands().entity(ctx.entity).try_remove::<AppChildOf>();
     }
+    
+    let mut top_level = def_world.resource_mut::<TopLevelEntities>();
+    match top_level.states.contains(&ctx.entity) {
+        true => {
+            debug!("AppEntity ON_REMOVE hook:\tentity {entity_repr} will be removed from the top level");
+            debug_assert!(top_level.states.remove(&ctx.entity));
+        },
+        false => {
+            debug!("AppEntity ON_REMOVE hook:\tentity {entity_repr} was not present at the top level, no changes will be made");
+        },
+    };
 }
 
 
