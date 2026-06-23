@@ -123,7 +123,7 @@ impl Square {
         
                 Text2d::new(format!("{}", props.depth))
                 TextColor::from(WHITE)
-                TextFont { font_size: FontSize::Px(60.0), font: font_source }  // TODO: try to add anti-aliasing
+                TextFont { font_size: FontSize::Px(60.0), font: font_source }
                 Transform::from(square_text_transform)
             ]
         

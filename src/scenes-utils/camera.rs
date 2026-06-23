@@ -88,10 +88,6 @@ fn build_pan_camera_controller() -> PanCamera {
 // Camera status widget
 // ============================================================================= 
 
-// TODO: função para fazer o setup do widget
-// TODO: marker para poder fazer queries para atualizar o display
-// TODO: função para atualização do display
-
 #[derive(Component, Reflect)]
 #[component(immutable)]
 struct Main2DCameraInfoWidgetTextNode;
@@ -134,7 +130,6 @@ fn setup_camera_info_widget(mut commands: Commands, d_font: Res<AppDefaultFont>)
         },
         BackgroundColor(Color::from(Srgba::BLACK.with_alpha(0.5))),
         BorderColor::from(BLACK),
-        // TODO: border radius
     );
 
     let widget_vertical_centralizer = (

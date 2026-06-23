@@ -38,7 +38,6 @@ use app_state_dump::AppStateDumpPlugin;
 
 
 // TODO: pan camera implementation
-//       TODO: display the camera position and scale at the screen as text(use gui instead of 2d text?)
 //       TODO: to delay the detection of a chunk visibility, implement hard limits for the camera position, and maybe scale too
 
 // TODO: implementar sistema de gerenciamento de cenas mudanças de estado
