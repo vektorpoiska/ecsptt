@@ -9,7 +9,7 @@ build FEATURES='':
     cargo build --features default,{{FEATURES}}
 
 run-rel:
-    cargo run --no-default-features --features release_default
+    cargo run --release --no-default-features --features release_default
 
 build-rel:
-    cargo build --no-default-features --features release_default
+    cargo build --release --no-default-features --features release_default

@@ -16,11 +16,11 @@ default = ["bevy_features", "bevy_debug_features"]
 release_default = ["bevy_features"]
 enable_bevy_logging = []
 bevy_features = [
-    "bevy/2d_bevy_render",
-    "bevy/ui_bevy_render",
-    "bevy/pan_camera",
+    "bevy/2d",
+    "bevy/ui",
     "bevy/scene",
     "bevy/picking",
+    "bevy/pan_camera",
     "bevy/default_app",
     "bevy/multi_threaded",
     "bevy/bevy_winit",
@@ -29,7 +29,6 @@ bevy_features = [
 ]
 bevy_debug_features = [
     "bevy/debug",
-    "bevy/bevy_dev_tools",
     "bevy/dynamic_linking",
     "bevy/track_location"
 ]
@@ -42,3 +41,6 @@ opt-level = 1
 [profile.dev.package."*"]
 codegen-backend = "cranelift"
 opt-level = 2
+
+[profile.release]
+lto = "thin"
