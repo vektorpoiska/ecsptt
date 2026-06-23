@@ -38,7 +38,7 @@ type SerializeValue = Value;
 
 #[derive(Serialize)]
 struct AppEntityData {
-    id: u64,
+    id: String,
     name: String,
     components: Vec<AppComponentData>,
     children: Vec<AppEntityData>
@@ -80,7 +80,7 @@ fn get_app_entity_data(entity: Entity, detailed_mode: bool, world: &mut World) -
     let entity_ref = world.get_entity(entity)
         .expect("Failed to get entity with the given id");
 
-    let id = entity.to_bits();
+    let id = (entity.to_bits(), entity.index_u32(), entity.generation().to_bits());
     let name = entity_ref.get::<Name>().map(|n| n.as_str()).unwrap_or("<unnamed>").to_owned();
 
     let components_ids = entity_ref.archetype().components().to_vec();
@@ -103,7 +103,7 @@ fn get_app_entity_data(entity: Entity, detailed_mode: bool, world: &mut World) -
     }
 
     return AppEntityData{
-        id,
+        id: format!("{}x{}({})", id.1, id.2, id.0),
         name,
         components,
         children,
