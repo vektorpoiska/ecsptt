@@ -8,8 +8,8 @@ use bevy::{window::PresentMode, window::WindowResolution};
 
 
 
-pub const WINDOW_SIZE: (u32, u32) = (640, 640);
-pub const WINDOW_MAX_FPS: u64 = 30;
+pub const WINDOW_SIZE: (u32, u32) = (720, 720);
+pub const WINDOW_MAX_FPS: u64 = 60;
 pub const USE_VSYNC: bool = true;
 
 
@@ -22,7 +22,7 @@ impl WindowConfigLocalPlugin {
         
         let window = Window {
             title: "Ecsptt".into(),
-            resolution: WindowResolution::new(WINDOW_SIZE.0, WINDOW_SIZE.1),
+            resolution: WindowResolution::new(WINDOW_SIZE.0, WINDOW_SIZE.1).with_scale_factor_override(1.0),
             present_mode: if USE_VSYNC { PresentMode::Fifo } else { PresentMode::Immediate },
             ..default()
         };
@@ -34,18 +34,31 @@ impl WindowConfigLocalPlugin {
 impl Plugin for WindowConfigLocalPlugin {
 
     fn build(&self, app: &mut App) {
-        app.add_systems(Startup, (inspect_window, setup_window_refresh_rate));
+        app.add_systems(Startup, (window_post_setup, setup_window_refresh_rate));
         app.add_systems(Last, handle_window_close_input);
     }
 }
 
 
 
-fn inspect_window(window: Single<&Window, With<bevy::window::PrimaryWindow>>) {
+fn window_post_setup(mut window: Single<&mut Window, With<bevy::window::PrimaryWindow>>) {
 
-    info!("Window logical size: {}x{}", window.width(), window.height());
-    info!("Window physical size: {}x{}", window.physical_width(), window.physical_height());
-    info!("Scale factor: {}", window.scale_factor());
+    let log_window_data = |window: &Window| {
+        info!("Window physical size:\t{}x{}", window.physical_width(), window.physical_height());
+        info!("Window logical size:\t{}x{}", window.width(), window.height());
+        info!("Base scale factor: {}", window.resolution.base_scale_factor());
+        info!("Scale factor: {}", window.scale_factor());
+    };
+    
+    info!("Requested window physical size: {}x{}", WINDOW_SIZE.0, WINDOW_SIZE.1);
+    log_window_data(&window);
+    
+    let base_scale_factor = window.resolution.base_scale_factor();
+    if base_scale_factor != window.resolution.scale_factor() {
+        warn!("Overriding the scale factor to the base one, in order to support displays with fractional scaling");
+        window.resolution.set_scale_factor_override(Some(base_scale_factor));
+        log_window_data(&window);
+    }
 }
 
 fn setup_window_refresh_rate(mut winit_settings: ResMut<bevy::winit::WinitSettings>) {
