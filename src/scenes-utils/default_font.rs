@@ -4,11 +4,11 @@ use bevy::prelude::*;
 
 
 
-const DEFAULT_FONT_PATH: &'static str = "fonts/FiraSans-Regular.ttf";
+const DEFAULT_FONT_PATH: &'static str = "fonts/JetBrainsMono-Regular.ttf";
 
 
 #[derive(Resource)]
-pub struct DefaultFont {
+pub struct AppDefaultFont {
     pub font_handle: Handle<Font>,
 }
 
@@ -27,5 +27,5 @@ fn setup_default_font(mut cmd: Commands, asset_server: Res<AssetServer>) {
 
     let font_handle: Handle<Font> = asset_server.load(DEFAULT_FONT_PATH);
     assert!(font_handle.is_strong());
-    cmd.insert_resource(DefaultFont{font_handle});
+    cmd.insert_resource(AppDefaultFont{font_handle});
 }

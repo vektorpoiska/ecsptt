@@ -7,6 +7,8 @@ use bevy::color::palettes::basic::{WHITE, GRAY};
 
 // local
 use crate::state::{AppState, AppEntity};
+use crate::default_font::AppDefaultFont;
+
 
 
 const SELF_SCENE_STATE: AppState = AppState::ExitScreen;
@@ -46,7 +48,7 @@ impl Default for ExitScreenSceneChild {
 // Setup scene
 // =============================================================================
 
-fn setup_scene(mut commands: Commands, dfont: Res<crate::default_font::DefaultFont>) {
+fn setup_scene(mut commands: Commands, dfont: Res<AppDefaultFont>) {
 
     let font_handle = HandleTemplate::Handle(dfont.font_handle.clone());
     let font_source = FontSourceTemplate::Handle(font_handle);

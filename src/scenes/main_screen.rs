@@ -8,7 +8,7 @@ use bevy::color::palettes::basic::{RED, GREEN, BLUE, WHITE};
 
 // local
 use crate::state::{AppState, AppEntity};
-use crate::default_font;
+use crate::default_font::AppDefaultFont;
 
 
 
@@ -85,7 +85,7 @@ impl Square {
 
     const SCALE: f32 = 100.0;
 
-    pub fn build(props: SquareProps, dfont: Res<default_font::DefaultFont>) -> impl Scene {
+    pub fn build(props: SquareProps, d_font: Res<AppDefaultFont>) -> impl Scene {
 
         let (color_marker, square_color): (Box<dyn Scene>, Srgba) = match props.color {
             SquareColor::Red   => (Box::new(bsn!{RedSquare}), RED),
@@ -99,7 +99,7 @@ impl Square {
         let square_text_transform = Transform::from_translation(Vec3::ZERO.with_z(1.0))
             .with_scale(Vec3::splat(1.0 / Self::SCALE).xy().extend(1.0));
 
-        let font_handle = HandleTemplate::Handle(dfont.font_handle.clone());
+        let font_handle = HandleTemplate::Handle(d_font.font_handle.clone());
         let font_source = FontSourceTemplate::Handle(font_handle);
 
         
@@ -123,7 +123,7 @@ impl Square {
         
                 Text2d::new(format!("{}", props.depth))
                 TextColor::from(WHITE)
-                TextFont { font_size: FontSize::Px(60.0), font: font_source }  
+                TextFont { font_size: FontSize::Px(60.0), font: font_source }  // TODO: try to add anti-aliasing
                 Transform::from(square_text_transform)
             ]
         
@@ -142,7 +142,7 @@ struct SquareText;
 // Scene setup
 // ============================================================================= 
 
-fn setup_scene(mut cmd: Commands, dfont: Res<default_font::DefaultFont>) {
+fn setup_scene(mut cmd: Commands, d_font: Res<AppDefaultFont>) {
 
     cmd.queue_spawn_scene(bsn!{
         
@@ -161,7 +161,7 @@ fn setup_scene(mut cmd: Commands, dfont: Res<default_font::DefaultFont>) {
                         Vec2::new(0.0, 0.0), 
                         -2.0f32
                     ),
-                    Res::clone(&dfont)
+                    Res::clone(&d_font)
                 )
             }),
             ({
@@ -171,7 +171,7 @@ fn setup_scene(mut cmd: Commands, dfont: Res<default_font::DefaultFont>) {
                         Vec2::new(-75.0, -75.0),
                         -4.0f32
                     ),
-                    Res::clone(&dfont)
+                    Res::clone(&d_font)
                 )
             }),
             ({
@@ -181,7 +181,7 @@ fn setup_scene(mut cmd: Commands, dfont: Res<default_font::DefaultFont>) {
                         Vec2::new(75.0, 75.0),
                         0.0f32
                     ),
-                    Res::clone(&dfont)
+                    Res::clone(&d_font)
                 )
             })
         ]
