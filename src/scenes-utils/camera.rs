@@ -2,9 +2,11 @@
 // external
 use bevy::prelude::*;
 use bevy::camera_controller::pan_camera::{PanCameraPlugin, PanCamera, MousePanSettings};
+use bevy::ecs::system::{LocalBuilder, ParamBuilder};
 
 // local
 use crate::state::AppEntity;
+use crate::default_font::AppDefaultFont;
 
 
 
@@ -26,7 +28,13 @@ impl Plugin for CameraLocalPlugin {
             app.add_plugins(PanCameraPlugin);
         }
 
-        app.add_systems(Startup, setup_camera);
+        let widget_update_scheduler = (
+            ParamBuilder::resource(),
+            LocalBuilder::<Timer>(Timer::from_seconds(1.0 / 24.0, TimerMode::Repeating))
+        ).build_system(main_2d_camera_widget_update_scheduler);
+
+        app.add_systems(Startup, (setup_camera, setup_camera_info_widget));
+        app.add_systems(Update, update_main_2d_camera_info_widget.run_if(widget_update_scheduler));
 
         // INFO: After the MousePanSettings fix is released, that should be removed
         app.add_observer(patch_mouse_pan::add_window_observer);
@@ -35,15 +43,24 @@ impl Plugin for CameraLocalPlugin {
 }
 
 fn setup_camera(mut commands: Commands) {
-    commands.spawn((
 
+    const CLEAR_COLOR_WHITE_LEVEL: f32 = 0.7;
+    let clear_color = Color::from(
+        Srgba::gray(CLEAR_COLOR_WHITE_LEVEL)
+    );
+
+    commands.spawn((
+        
+        // Markers
         AppEntity,
         Name::new("Main2DCamera"),
         Main2DCamera,
+        IsDefaultUiCamera,
 
+        // Body
         Camera2d::default(),
         Projection::Orthographic(OrthographicProjection::default_2d()),
-        Camera{ clear_color: ClearColorConfig::Default, ..default() },
+        Camera{ clear_color: ClearColorConfig::Custom(clear_color), ..default() },
         build_pan_camera_controller(),
     ));
 }
@@ -66,6 +83,125 @@ fn build_pan_camera_controller() -> PanCamera {
     };
 }
 
+
+// =============================================================================
+// Camera status widget
+// ============================================================================= 
+
+// TODO: função para fazer o setup do widget
+// TODO: marker para poder fazer queries para atualizar o display
+// TODO: função para atualização do display
+
+#[derive(Component, Reflect)]
+#[component(immutable)]
+struct Main2DCameraInfoWidgetTextNode;
+
+#[derive(Component, Reflect)]
+struct Main2DCameraInfoWidgetTextCurrentValue(Vec2, f32);
+
+
+fn setup_camera_info_widget(mut commands: Commands, d_font: Res<AppDefaultFont>) {
+    
+    use bevy::color::palettes::basic::{BLACK};
+    
+    
+    let container = (
+
+        AppEntity,
+        Name::from("Main2DCamera info widget root container"),
+        
+        Node {
+            width: percent(100.0),
+            height: percent(100.0),
+            justify_content: JustifyContent::Start,
+            ..default()
+        },
+        Visibility::default(),
+    );
+
+    let widget_window = (
+
+        AppEntity,
+        Name::from("Main2DCamera info widget window"),
+        
+        Node {
+            max_height: Val::Px(25.0),
+            max_width: Val::Percent(100.0),
+            flex_direction: FlexDirection::Row,
+            border: UiRect::all(Val::Px(2.0)),
+            margin: UiRect::px(10.0, 0.0, 10.0, 0.0),
+            ..default()
+        },
+        BackgroundColor(Color::from(Srgba::BLACK.with_alpha(0.5))),
+        BorderColor::from(BLACK),
+        // TODO: border radius
+    );
+
+    let widget_vertical_centralizer = (
+
+        AppEntity,
+        Name::from("Main2DCamera info widget vertical centralizer"),
+        
+        Node {
+            flex_direction: FlexDirection::Column,
+            justify_content: JustifyContent::Center,
+            ..default()
+        },
+    );
+
+    let widget_text = (
+
+        AppEntity,
+        Name::from("Main2DCamera info widget text node"),
+        Main2DCameraInfoWidgetTextNode,
+        
+        Node {
+            ..default()
+        },
+        Main2DCameraInfoWidgetTextCurrentValue(Vec2::ZERO, 0.0),
+        Text::from("<uninitialized>"),
+        TextFont{ font: FontSource::Handle(d_font.font_handle.clone()), font_size: FontSize::Px(15.0), ..default()},
+        TextLayout::justify(Justify::Center),
+    );
+
+    let txt = commands.spawn(widget_text).id();
+    let wd_vc = commands.spawn(widget_vertical_centralizer).add_child(txt).id();
+    let wd = commands.spawn(widget_window).add_child(wd_vc).id();
+    commands.spawn(container).add_child(wd);
+}
+
+
+fn update_main_2d_camera_info_widget(
+    transform_query: Single<&Transform, (With<Main2DCamera>, Changed<Transform>)>,
+    text_state_query: Single<(&mut Text, &mut Main2DCameraInfoWidgetTextCurrentValue), With<Main2DCameraInfoWidgetTextNode>>,
+) {
+    
+    let transform = transform_query.into_inner();
+    let t = transform.translation.xy();
+    let scale = transform.scale.x;
+
+    let (mut text, mut current_state) = text_state_query.into_inner();
+
+    // only rebuild the ui content if necessary
+    if (t == current_state.0) && (scale == current_state.1) {
+        return;
+    }
+
+    // rebuild the widget content
+    text.clear();
+    text.push_str(&format!("X: {:^12.3} Y: {:^12.3} Scale: {:^6.2}",
+        t.x, t.y, scale
+    ));
+
+    // update the current state
+    current_state.0 = t;
+    current_state.1 = scale;
+}
+
+fn main_2d_camera_widget_update_scheduler(time: Res<Time>, mut timer: Local<Timer>) -> bool {
+    timer.tick(time.delta());
+    return timer.just_finished();
+}
 
 // =============================================================================
 // Custom Mouse Pan implementation
