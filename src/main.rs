@@ -37,6 +37,10 @@ use top_level_entities::TopLevelEntitiesLocalPlugin;
 use app_state_dump::AppStateDumpPlugin;
 
 
+// TODO: pan camera implementation
+//       TODO: display the camera position and scale at the screen as text(use gui instead of 2d text?)
+//       TODO: to delay the detection of a chunk visibility, implement hard limits for the camera position, and maybe scale too
+
 // TODO: implementar sistema de gerenciamento de cenas mudanças de estado
 //       TODO: Expandir e adaptar o sistema de entidades-bloco atual, adicionando nesse "estado principal" do app um sistema de pause, com um popup visível e o congelamento das cenas durante esse estado
 //       TODO: Implementar sistema de stack de estados, com uma stack global dos estados atuais, diretamente ligado a um sistema para enviar eventos para as entidades topo sobre a mudança de estado(ou talvez só a que representava o topo anterior do estado)

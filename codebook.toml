@@ -2,4 +2,9 @@ dictionaries = [
     "en_us",
     "pt_br",
 ]
-words = ["reflectable"]
+words = [
+    "cranelift",
+    "ecsptt",
+    "reflectable",
+    "winit",
+]
