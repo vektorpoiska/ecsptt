@@ -1,8 +1,11 @@
 
+// builtin
+use std::time::Duration;
+
 // external
 use bevy::prelude::*;
 use bevy::camera_controller::pan_camera::{PanCameraPlugin, PanCamera, MousePanSettings};
-use bevy::ecs::system::{LocalBuilder, ParamBuilder};
+use bevy::time::common_conditions::on_timer;
 
 // local
 use crate::state::AppEntity;
@@ -28,13 +31,8 @@ impl Plugin for CameraLocalPlugin {
             app.add_plugins(PanCameraPlugin);
         }
 
-        let widget_update_scheduler = (
-            ParamBuilder::resource(),
-            LocalBuilder::<Timer>(Timer::from_seconds(1.0 / 24.0, TimerMode::Repeating))
-        ).build_system(main_2d_camera_widget_update_scheduler);
-
         app.add_systems(Startup, (setup_camera, setup_camera_info_widget));
-        app.add_systems(Update, update_main_2d_camera_info_widget.run_if(widget_update_scheduler));
+        app.add_systems(Update, update_main_2d_camera_info_widget.run_if(on_timer(Duration::from_secs_f32(WIDGET_TEXT_UPDATE_RATE))));
 
         // INFO: After the MousePanSettings fix is released, that should be removed
         app.add_observer(patch_mouse_pan::add_window_observer);
@@ -87,6 +85,8 @@ fn build_pan_camera_controller() -> PanCamera {
 // =============================================================================
 // Camera status widget
 // ============================================================================= 
+
+const WIDGET_TEXT_UPDATE_RATE: f32 = 1.0 / 24.0;
 
 #[derive(Component, Reflect)]
 #[component(immutable)]
@@ -193,10 +193,6 @@ fn update_main_2d_camera_info_widget(
     current_state.1 = scale;
 }
 
-fn main_2d_camera_widget_update_scheduler(time: Res<Time>, mut timer: Local<Timer>) -> bool {
-    timer.tick(time.delta());
-    return timer.just_finished();
-}
 
 // =============================================================================
 // Custom Mouse Pan implementation

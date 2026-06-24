@@ -37,6 +37,8 @@ use top_level_entities::TopLevelEntitiesLocalPlugin;
 use app_state_dump::AppStateDumpPlugin;
 
 
+// TODO: Test if the UI nodes work correctly when added as children of a 2d entity
+
 // TODO: pan camera implementation
 //       TODO: to delay the detection of a chunk visibility, implement hard limits for the camera position, and maybe scale too
 

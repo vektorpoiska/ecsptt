@@ -4,6 +4,7 @@ dictionaries = [
 ]
 words = [
     "cranelift",
+    "ecs",
     "ecsptt",
     "reflectable",
     "winit",
