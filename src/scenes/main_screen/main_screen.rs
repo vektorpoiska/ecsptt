@@ -1,10 +1,12 @@
 
+pub mod static_map;
+
 // external
 use bevy::prelude::*;
 use bevy::color::Color;
+use bevy::color::palettes::basic::{RED, GREEN, BLUE, WHITE};
 use bevy::asset::HandleTemplate;
 use bevy::text::FontSourceTemplate;
-use bevy::color::palettes::basic::{RED, GREEN, BLUE, WHITE};
 
 // local
 use crate::state::{AppState, AppEntity};
@@ -20,6 +22,10 @@ impl Plugin for MainScreenPlugin {
 
     fn build(&self, app: &mut App) {
 
+        if app.is_plugin_added::<static_map::StaticMap>() == false {
+            app.add_plugins(static_map::StaticMap);
+        }
+        
         app.add_systems(OnEnter(SELF_SCENE_STATE), setup_scene);
         app.add_systems(Update,
             (handle_square_input, handle_state_change_input)
@@ -159,7 +165,7 @@ fn setup_scene(mut cmd: Commands, d_font: Res<AppDefaultFont>) {
                     SquareProps::new(
                         SquareColor::Red,
                         Vec2::new(0.0, 0.0), 
-                        -2.0f32
+                        -12.0f32
                     ),
                     Res::clone(&d_font)
                 )
@@ -169,7 +175,7 @@ fn setup_scene(mut cmd: Commands, d_font: Res<AppDefaultFont>) {
                     SquareProps::new(
                         SquareColor::Green,
                         Vec2::new(-75.0, -75.0),
-                        -4.0f32
+                        -14.0f32
                     ),
                     Res::clone(&d_font)
                 )
@@ -179,7 +185,7 @@ fn setup_scene(mut cmd: Commands, d_font: Res<AppDefaultFont>) {
                     SquareProps::new(
                         SquareColor::Blue,
                         Vec2::new(75.0, 75.0),
-                        0.0f32
+                        -10.0f32
                     ),
                     Res::clone(&d_font)
                 )

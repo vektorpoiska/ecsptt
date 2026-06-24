@@ -6,19 +6,19 @@
 // ---------------------------------------------------------------------
 // App Infrastructure 
 
-#[path = "state.rs"]                           pub mod state;
-#[path = "scenes-utils/top_level_entities.rs"] pub mod top_level_entities;
-#[path = "scenes-utils/app_state_dump.rs"]     pub mod app_state_dump;
-#[path = "scenes-utils/default_font.rs"]       pub mod default_font;
-#[path = "scenes-utils/camera.rs"]             pub mod camera;
-#[path = "scenes-utils/window_config.rs"]      pub mod window_config;
+#[path = "state.rs"]                            pub mod state;
+#[path = "scenes-utils/top_level_entities.rs"]  pub mod top_level_entities;
+#[path = "scenes-utils/app_state_dump.rs"]      pub mod app_state_dump;
+#[path = "scenes-utils/default_font.rs"]        pub mod default_font;
+#[path = "scenes-utils/camera.rs"]              pub mod camera;
+#[path = "scenes-utils/window_config.rs"]       pub mod window_config;
 
 // ---------------------------------------------------------------------
 // Scenes
 
-#[path = "scenes/main_screen.rs"]              mod main_screen;
-#[path = "scenes/menu_screen.rs"]              mod menu_screen;
-#[path = "scenes/exit_screen.rs"]              mod exit_screen;
+#[path = "scenes/main_screen/main_screen.rs"]   mod main_screen;
+#[path = "scenes/menu_screen.rs"]               mod menu_screen;
+#[path = "scenes/exit_screen.rs"]               mod exit_screen;
 
 
 
@@ -36,11 +36,6 @@ use default_font::DefaultFontLocalPlugin;
 use top_level_entities::TopLevelEntitiesLocalPlugin;
 use app_state_dump::AppStateDumpPlugin;
 
-
-// TODO: Test if the UI nodes work correctly when added as children of a 2d entity
-
-// TODO: pan camera implementation
-//       TODO: to delay the detection of a chunk visibility, implement hard limits for the camera position, and maybe scale too
 
 // TODO: implementar sistema de gerenciamento de cenas mudanças de estado
 //       TODO: Expandir e adaptar o sistema de entidades-bloco atual, adicionando nesse "estado principal" do app um sistema de pause, com um popup visível e o congelamento das cenas durante esse estado
@@ -114,7 +109,7 @@ pub(self) const DIAGNOSTICS_CONSOLE_OUTPUT_INTERVAL_SECS: u64 = 2;
 fn setup_logging_system() {
 
     let max_level = if cfg!(feature = "bevy_debug_features") {
-        tracing_subscriber::filter::LevelFilter::TRACE
+        tracing_subscriber::filter::LevelFilter::DEBUG
     } else {
         tracing_subscriber::filter::LevelFilter::INFO
     }.to_string().to_lowercase();

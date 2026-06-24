@@ -48,7 +48,7 @@ fn handle_childof_add_at_app_entity(event: On<Add, AppEntity>, mut def_world: De
     trace!("AppChildOf observer for ChildOf ADD:\tcalled, entity: {}", display_entity(event.entity, &def_world));
     debug_assert!(def_world.get::<AppChildOf>(event.entity).is_none());
 
-    debug!("AppChildOf observer for ChildOf ADD:\tAppChildOf added to entity({})", display_entity(event.entity, &def_world));
+    trace!("AppChildOf observer for ChildOf ADD:\tAppChildOf added to entity({})", display_entity(event.entity, &def_world));
     def_world.commands().entity(event.entity).insert(AppChildOf);
 }
 
@@ -57,7 +57,7 @@ fn handle_childof_remove_at_app_entity(event: On<Remove, AppEntity>, mut def_wor
     trace!("AppChildOf observer for ChildOf REMOVE:\tcalled, entity: {}", display_entity(event.entity, &def_world));
     debug_assert!(def_world.get::<AppChildOf>(event.entity).is_some());
 
-    debug!("AppChildOf observer for ChildOf REMOVE:\tremoving AppChildOf from the entity({})", display_entity(event.entity, &def_world));
+    trace!("AppChildOf observer for ChildOf REMOVE:\tremoving AppChildOf from the entity({})", display_entity(event.entity, &def_world));
     def_world.commands().entity(event.entity).try_remove::<AppChildOf>();
 }
 
@@ -81,7 +81,7 @@ fn handle_app_entity_on_add(mut def_world: DeferredWorld, ctx: HookContext) {
     
     // if the entity already parent, nothing needs to be done
     if has_child_of {
-        debug!("AppEntity ON_INSERT hook:\tentity({}) has a parent({})",
+        trace!("AppEntity ON_INSERT hook:\tentity({}) has a parent({})",
             display_entity(ctx.entity, &def_world),
             display_entity(entity.unwrap(), &def_world)
         );
@@ -118,7 +118,7 @@ fn handle_app_entity_on_remove(mut def_world: DeferredWorld, ctx: HookContext) {
             debug_assert!(top_level.states.remove(&ctx.entity));
         },
         false => {
-            debug!("AppEntity ON_REMOVE hook:\tentity {entity_repr} was not present at the top level, no changes will be made");
+            trace!("AppEntity ON_REMOVE hook:\tentity {entity_repr} was not present at the top level, no changes will be made");
         },
     };
 }

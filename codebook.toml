@@ -3,6 +3,7 @@ dictionaries = [
     "pt_br",
 ]
 words = [
+    "childof",
     "cranelift",
     "ecs",
     "ecsptt",
